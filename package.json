@@ -1,15 +1,20 @@
 {
   "name": "ckpool-bch-startos",
   "scripts": {
-    "build": "rm -rf ./javascript && ncc build startos/index.ts -o ./javascript",
-    "check": "tsc --noEmit"
+    "check": "tsc --noEmit",
+    "i18n": "node scripts/i18n-dict.mjs",
+    "i18n:check": "node scripts/i18n-dict.mjs --check && node scripts/i18n-verify.mjs"
   },
   "dependencies": {
-    "@start9labs/start-sdk": "1.5.2"
+    "@start9labs/start-sdk": "4.1.0",
+    "bitcoin-cash-startos": "github:AwfulWaffleMining/bitcoin-cash-startos#review-fixes"
   },
   "devDependencies": {
-    "@types/node": "^22.0.0",
-    "@vercel/ncc": "^0.38.4",
-    "typescript": "^5.0.0"
+    "@types/node": "^22.19.0",
+    "prettier": "^3.6.2",
+    "typescript": "^6.0.3"
+  },
+  "overrides": {
+    "@start9labs/start-sdk": "$@start9labs/start-sdk"
   }
 }
