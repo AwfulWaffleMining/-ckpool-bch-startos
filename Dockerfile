@@ -1,42 +1,59 @@
-FROM debian:bookworm-slim AS builder
+# Two processes in one image: the stratum (Node) and the dashboard (Go).
+#
+# They are packaged together because they are one thing to an operator -- a
+# stratum with no UI is not much use on StartOS, and the dashboard's entire
+# job is reading the stratum's stats API over loopback. Splitting them into
+# separate packages would mean a network hop and a dependency edge for two
+# processes that must start and stop together anyway.
 
-RUN apt-get update && apt-get install -y \
-    build-essential \
-    git \
-    libjansson-dev \
-    libcurl4-openssl-dev \
-    libzmq3-dev \
-    automake \
-    autoconf \
-    libtool \
-    pkg-config \
-    libcap2-bin \
-    && rm -rf /var/lib/apt/lists/*
+# ── dashboard ──────────────────────────────────────────────────────────────
+# Go standard library only, so the build needs no module downloads and the
+# image carries no module cache.
+FROM golang:1.24-alpine AS builder
+WORKDIR /src
+COPY dashboard/go.mod ./
+COPY dashboard/main.go ./
+RUN CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o /src/bch-dashboard .
 
-WORKDIR /build
-RUN git clone --depth=1 https://bitbucket.org/ckolivas/ckpool.git .
-RUN autoreconf -fi && ./configure --prefix=/usr/local && make -j$(nproc) && make install
+# ── runtime ────────────────────────────────────────────────────────────────
+# Alpine is fine here, unlike the node packages: nothing in this image is a
+# glibc-linked upstream release binary. The Go binary is static (CGO_ENABLED=0)
+# and Node comes from Alpine's own package.
+FROM alpine:3.22
 
-# ── Runtime image ─────────────────────────────────────────────────────────────
-FROM debian:bookworm-slim
+# Node 18+ for the stratum. `nodejs` alone, with no npm: the stratum has ZERO
+# runtime dependencies by design -- it uses node:net, node:http, node:crypto
+# and node:fs and nothing else -- so there is nothing to install and npm would
+# only be attack surface.
+# `timeout` is checked here, not assumed. It is a busybox applet rather than a
+# package, so if a future base image ships a trimmed busybox the smoke test
+# below would fail with "timeout: not found" and report it as the dashboard
+# refusing to answer --help. Failing here instead names the real cause.
+RUN apk add --no-cache ca-certificates nodejs \
+ && node --version \
+ && command -v timeout > /dev/null \
+      || { echo "busybox in this base image has no 'timeout' applet" >&2; exit 1; }
 
-RUN apt-get update && apt-get install -y \
-    libjansson4 \
-    libcurl4 \
-    libzmq5 \
-    curl \
-    python3 \
-    && rm -rf /var/lib/apt/lists/*
+COPY --from=builder /src/bch-dashboard /usr/local/bin/bch-dashboard
+COPY dashboard/index.html /opt/dashboard/index.html
+COPY dashboard/fonts /opt/dashboard/fonts
+COPY stratum/sha256d-solo.mjs /opt/stratum/sha256d-solo.mjs
+RUN chmod +x /usr/local/bin/bch-dashboard
 
-COPY --from=builder /usr/local/bin/ckpool /usr/local/bin/ckpool
-COPY scripts/docker_entrypoint.sh /usr/local/bin/docker_entrypoint.sh
-COPY scripts/stats_server.py /usr/local/bin/stats_server.py
-RUN chmod +x /usr/local/bin/docker_entrypoint.sh /usr/local/bin/stats_server.py
-
-# Data volume — StartOS mounts this at /data
-VOLUME ["/data"]
-
-# Stratum port + stats web UI
-EXPOSE 4444 8080
-
-ENTRYPOINT ["/usr/local/bin/docker_entrypoint.sh"]
+# Fail the build rather than ship an image whose binaries will not run. The
+# stratum's --meter mode is pure logic with no daemon, network or wallet, so
+# it is a genuine smoke test of the thing that handles money: checks
+# covering difficulty 1, CashAddr vectors, coinbase padding, vardiff,
+# share crediting and version rolling.
+# Both are wrapped in `timeout` and joined with `&&`, deliberately.
+#
+# An earlier revision ran `bch-dashboard --help 2>/dev/null;` -- and the
+# binary had no argument handling at all, so it fell through to
+# ListenAndServe and blocked forever. The `;` was there to ignore a bad exit
+# status, which is useless against a process that never exits: the image
+# build simply hung until CI gave up. A build step that can hang is worse
+# than one that can fail, because nothing reports it.
+RUN timeout 30 bch-dashboard --help > /dev/null \
+      || { echo "bch-dashboard did not answer --help and exit; refusing to build image" >&2; exit 1; } \
+ && timeout 300 node /opt/stratum/sha256d-solo.mjs --meter > /dev/null \
+      || { echo "stratum self-checks failed; refusing to build image" >&2; exit 1; }

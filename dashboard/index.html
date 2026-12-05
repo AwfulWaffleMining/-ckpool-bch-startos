@@ -1,0 +1,857 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- auto: fall back to demo data when the dashboard API is unreachable (previews).
+     live: the StartOS package serves this with content="live" and never fakes data. -->
+<meta name="dash-mode" content="live">
+<title>Bitcoin Cash Solo Mining</title>
+<style>
+@font-face{font-family:"Bai Jamjuree";src:url("fonts/BaiJamjuree-Regular.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"Bai Jamjuree";src:url("fonts/BaiJamjuree-Medium.woff2") format("woff2");font-weight:500 700;font-style:normal;font-display:swap}
+@font-face{font-family:"Michroma";src:url("fonts/Michroma-Regular.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"JetBrains Mono";src:url("fonts/JetBrainsMono-400.woff2") format("woff2");font-weight:400 500;font-style:normal;font-display:swap}
+:root{
+  --bg:#f3f5f2;--panel:#ffffff;--panel-2:#f7f8f6;--line:#e0e4df;--line-2:#cdd3cc;
+  --text:#0b0b0b;--muted:#5a605a;--dim:#8a908a;
+  --acc:#07a077;--acc-soft:rgba(10,193,142,.10);--acc-line:rgba(10,193,142,.45);--acc2:#0b5f52;
+  --green:#138a43;--green-soft:rgba(19,138,67,.09);--amber:#b86e00;--amber-soft:rgba(184,110,0,.1);
+  --bad:#c23b3b;--bad-soft:rgba(194,59,59,.1);
+  --display:"Michroma","Bai Jamjuree",system-ui,sans-serif;
+  --body:"Bai Jamjuree",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#000000;--panel:#0a0a0a;--panel-2:#101010;--line:#1d1d1d;--line-2:#2b2b2b;
+  --text:#f2f0eb;--muted:#9b9890;--dim:#5e5c57;
+  --acc:#0ac18e;--acc-soft:rgba(10,193,142,.10);--acc-line:rgba(10,193,142,.45);--acc2:#2f8f7f;
+  --green:#2fd06f;--green-soft:rgba(47,208,111,.1);--amber:#f5a623;--amber-soft:rgba(245,166,35,.1);
+  --bad:#ff6b6b;--bad-soft:rgba(255,107,107,.1);
+}}
+:root[data-theme="dark"]{
+  --bg:#000000;--panel:#0a0a0a;--panel-2:#101010;--line:#1d1d1d;--line-2:#2b2b2b;
+  --text:#f2f0eb;--muted:#9b9890;--dim:#5e5c57;
+  --acc:#0ac18e;--acc-soft:rgba(10,193,142,.10);--acc-line:rgba(10,193,142,.45);--acc2:#2f8f7f;
+  --green:#2fd06f;--green-soft:rgba(47,208,111,.1);--amber:#f5a623;--amber-soft:rgba(245,166,35,.1);
+  --bad:#ff6b6b;--bad-soft:rgba(255,107,107,.1);
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:var(--body);font-size:15px;line-height:1.5}
+body{background-image:radial-gradient(900px 420px at 12% -8%,var(--acc-soft),transparent 70%)}
+a{color:inherit}
+.wrap{max-width:1240px;margin:0 auto;padding:18px 20px 40px}
+.label{font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.mono{font-family:var(--mono)}
+header.top{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:12px}
+.brand-mark{width:34px;height:34px;border:1px solid var(--acc-line);border-radius:8px;display:grid;place-items:center;background:var(--acc-soft)}
+.brand h1{margin:0;font-family:var(--display);font-size:17px;font-weight:400;letter-spacing:.06em;text-transform:uppercase}
+.brand h1 b{color:var(--acc);font-weight:400}
+.brand .sub{font-family:var(--mono);font-size:11px;color:var(--dim);letter-spacing:.08em;text-transform:uppercase}
+.pill{display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:12px;padding:6px 10px;border:1px solid var(--line-2);border-radius:999px;color:var(--muted);white-space:nowrap}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--dim);display:inline-block}
+.dot.ok{background:var(--green);box-shadow:0 0 0 3px var(--green-soft)}
+.dot.warn{background:var(--amber);box-shadow:0 0 0 3px var(--amber-soft)}
+.dot.bad{background:var(--bad);box-shadow:0 0 0 3px var(--bad-soft)}
+.demo{color:var(--amber);border-color:var(--amber)}
+nav.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:14px 0}
+.tabs{display:flex;gap:4px;flex-wrap:wrap}
+.tab{font-family:var(--mono);font-size:12px;letter-spacing:.1em;text-transform:uppercase;background:transparent;color:var(--muted);border:1px solid transparent;border-radius:6px;padding:8px 12px;cursor:pointer}
+.tab:hover{color:var(--text);border-color:var(--line-2)}
+.tab[aria-selected="true"]{color:var(--text);border-color:var(--acc-line);background:var(--acc-soft)}
+.banner{display:flex;align-items:center;gap:12px;padding:12px 16px;border:1px solid var(--amber);background:var(--amber-soft);border-radius:10px;margin-bottom:14px}
+.banner .t{font-family:var(--mono);font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--amber)}
+.bar-track{height:4px;background:var(--line);border-radius:4px;overflow:hidden;margin-top:6px}
+.bar-fill{height:100%;background:var(--amber)}
+.grid{display:grid;gap:12px}
+.g4{grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+.g2{grid-template-columns:repeat(auto-fit,minmax(380px,1fr))}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px;min-width:0}
+.card.accent{border-color:var(--acc-line)}
+.big{font-family:var(--display);font-size:28px;line-height:1.15;margin:8px 0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.big small{font-family:var(--mono);font-size:12px;color:var(--muted);margin-left:6px;letter-spacing:.04em}
+.kv{display:flex;gap:18px;flex-wrap:wrap;margin-top:8px;font-family:var(--mono);font-size:12px;color:var(--muted)}
+.kv b{color:var(--text);font-weight:500}
+.card-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.card-h h2{margin:0;font-family:var(--display);font-size:13px;font-weight:400;letter-spacing:.08em;text-transform:uppercase}
+.range{display:flex;gap:4px}
+.range button{font-family:var(--mono);font-size:11px;background:transparent;color:var(--muted);border:1px solid var(--line);border-radius:5px;padding:4px 9px;cursor:pointer}
+.range button[aria-pressed="true"]{color:var(--text);border-color:var(--line-2);background:var(--panel-2)}
+svg.chart{width:100%;height:auto;display:block}
+svg.chart text{font-family:var(--mono);font-size:10px;fill:var(--dim)}
+.legend{display:flex;gap:18px;flex-wrap:wrap;justify-content:center;font-family:var(--mono);font-size:12px;color:var(--muted);margin-top:8px}
+.legend i{display:inline-block;width:10px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);font-weight:400;text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:10px;border-bottom:1px solid var(--line);white-space:nowrap}
+tr:last-child td{border-bottom:0}
+td.num,th.num{text-align:right;font-family:var(--mono)}
+.st{font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;display:inline-flex;align-items:center;gap:6px}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+input[type=text],input[type=number],select{font-family:var(--mono);font-size:13px;background:var(--panel-2);color:var(--text);border:1px solid var(--line-2);border-radius:6px;padding:9px 11px;min-width:0}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--acc-line);outline-offset:1px}
+.empty{padding:28px 10px;text-align:center;color:var(--muted)}
+.step{display:grid;grid-template-columns:34px 1fr;gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}
+.step:last-child{border-bottom:0}
+.step .n{font-family:var(--display);color:var(--acc);font-size:14px;padding-top:2px}
+.opts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.opt{font-family:var(--mono);font-size:12px;text-align:left;background:var(--panel-2);color:var(--muted);border:1px solid var(--line);border-radius:8px;padding:9px 12px;cursor:pointer;min-width:120px}
+.opt b{display:block;color:var(--text);font-weight:500}
+.opt[aria-pressed="true"]{border-color:var(--acc-line);background:var(--acc-soft);color:var(--text)}
+.out{background:var(--panel-2);border:1px solid var(--line-2);border-radius:10px;padding:6px 14px}
+.out-row{display:grid;grid-template-columns:110px 1fr auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.out-row:last-child{border-bottom:0}
+.out-row code{font-family:var(--mono);font-size:13px;word-break:break-all;color:var(--text)}
+.copy{font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;background:transparent;color:var(--muted);border:1px solid var(--line-2);border-radius:6px;padding:6px 10px;cursor:pointer}
+.copy:hover{color:var(--text);border-color:var(--acc-line)}
+.hint{font-size:13px;color:var(--muted);margin:4px 0 0}
+.err-text{color:var(--bad);font-size:13px;margin-top:6px}
+footer{margin-top:28px;padding-top:14px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-family:var(--mono);font-size:11px;color:var(--dim);letter-spacing:.06em}
+.hidden{display:none!important}
+.linkish{font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;background:none;border:0;padding:0;color:var(--muted);cursor:pointer;text-decoration:underline}
+.linkish:hover{color:var(--text)}
+.rail{display:flex;gap:12px;overflow-x:auto;padding:4px 2px 10px}
+.blk{flex:0 0 185px;border-radius:12px;border:1px solid var(--line-2);background:var(--panel-2);padding:12px 14px;position:relative;overflow:hidden}
+.blk::before{content:"";position:absolute;inset:0 0 auto 0;height:3px;background:var(--line-2)}
+.blk.block::before{background:var(--green)}
+.blk.pending::before{background:var(--acc)}
+.blk.orphaned::before{background:var(--dim)}
+.blk.orphaned .h,.blk.orphaned .rw{opacity:.55}
+.blk.orphaned .st{color:var(--dim)}
+.blk .dim{color:var(--dim)}
+.blk .h{font-family:var(--display);font-size:15px;margin:4px 0 2px}
+.blk .rw{font-family:var(--mono);font-size:15px;margin-top:6px}
+.blk .meta{font-family:var(--mono);font-size:11px;color:var(--muted);margin-top:6px;line-height:1.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.blk .st{font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase}
+.blk.block .st{color:var(--green)}
+.blk.pending .st{color:var(--acc)}
+.track{height:10px;border-radius:6px;background:var(--panel-2);border:1px solid var(--line);overflow:hidden;position:relative}
+.fill{height:100%;background:linear-gradient(90deg,var(--acc2),var(--acc))}
+.dist{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;align-items:end;height:150px;margin-top:8px}
+.dist .col{display:flex;flex-direction:column;justify-content:flex-end;height:100%;gap:6px}
+.dist .b{background:var(--acc);opacity:.5;border-radius:4px 4px 0 0;min-height:2px}
+.dist .b.win{background:var(--green);opacity:.9}
+.dist .lab,.dist .n{font-family:var(--mono);font-size:10px;text-align:center;color:var(--muted)}
+.dist .n{color:var(--text);font-size:11px}
+@media (max-width:640px){.big{font-size:22px}.out-row{grid-template-columns:1fr auto}.out-row .label{grid-column:1/-1}.g2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" role="img"><title>One hash, one chain</title><rect x="4" y="4" width="16" height="16" rx="3" stroke="var(--acc)"/><path d="M9 9h6v6H9z" stroke="var(--text)" opacity=".55"/></svg>
+      </div>
+      <div>
+        <h1>Bitcoin Cash <b>Solo</b> Mining</h1>
+        <div class="sub">SHA-256 · no pool fee · your StartOS node</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <span id="demoPill" class="pill demo hidden" title="The dashboard API is not reachable here, so this page is showing generated data.">demo data</span>
+      <span id="nodePill" class="pill"><span class="dot"></span><span>connecting…</span></span>
+      <button id="themeBtn" class="copy" type="button" aria-label="Toggle light or dark theme">theme</button>
+    </div>
+  </header>
+
+  <nav class="bar">
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" data-tab="dashboard" aria-selected="true">Dashboard</button>
+      <button class="tab" role="tab" data-tab="workers" aria-selected="false">Workers</button>
+      <button class="tab" role="tab" data-tab="blocks" aria-selected="false">Earnings</button>
+      <button class="tab" role="tab" data-tab="connect" aria-selected="false">How to connect</button>
+    </div>
+  </nav>
+
+  <div id="syncBanner" class="banner hidden" role="status">
+    <span class="dot warn"></span>
+    <div style="flex:1;min-width:0">
+      <div class="t">Node syncing</div>
+      <div id="syncText" style="font-size:14px"></div>
+      <div class="bar-track"><div id="syncFill" class="bar-fill" style="width:0%"></div></div>
+    </div>
+  </div>
+
+  <!-- DASHBOARD -->
+  <section id="tab-dashboard">
+    <div class="grid g4">
+      <div class="card accent">
+        <div class="label">Hashrate</div>
+        <div class="big" id="kHash">–</div>
+        <div class="kv"><span><span id="kHashAvgLabel">24H</span> avg <b id="kHashAvg">–</b></span><span>reject <b id="kRej">–</b></span></div>
+      </div>
+      <div class="card">
+        <div class="label">Workers</div>
+        <div class="big" id="kWorkers">–</div>
+        <div class="kv"><span><span class="dot ok"></span> <b id="kActive">0</b> active</span><span><span class="dot warn"></span> <b id="kOffline">0</b> offline</span></div>
+      </div>
+      <div class="card">
+        <div class="label" style="display:flex;justify-content:space-between;gap:8px;align-items:baseline">
+          <span>Shares this session</span>
+          <button id="kReset" type="button" class="linkish" title="Start counting again from now">reset</button>
+        </div>
+        <div class="big" id="kShares">–</div>
+        <div class="kv"><span>rejected <b id="kStale">0</b></span><span id="kSince">–</span></div>
+      </div>
+      <div class="card">
+        <div class="label">Next block (estimate)</div>
+        <div class="big" id="kEta">–</div>
+        <div class="kv" id="kOdds"><span>&nbsp;</span></div>
+        <div class="kv" id="kReward"><span>–</span></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:12px">
+      <div class="card-h">
+        <h2>Hashrate</h2>
+        <div class="range" data-range-for="perf" style="margin-left:auto">
+          <button data-range="1h" aria-pressed="false">1H</button>
+          <button data-range="24h" aria-pressed="true">24H</button>
+          <button data-range="7d" aria-pressed="false">7D</button>
+        </div>
+      </div>
+      <svg id="perfChart" class="chart" viewBox="0 0 1000 280" role="img" aria-label="Hashrate and reject rate over time"></svg>
+      <div class="legend" id="perfLegend"></div>
+    </div>
+
+    <div class="grid g2" style="margin-top:12px">
+      <div class="card">
+        <div class="card-h"><h2>Closest you have come</h2><span class="label" id="bestNote">best share so far</span></div>
+        <div id="bestOne"></div>
+      </div>
+      <div class="card">
+        <div class="card-h">
+          <h2>How far shares get</h2>
+          <div class="range" data-range-for="shares" style="margin-left:auto">
+            <button data-range="1h" aria-pressed="true">1H</button>
+            <button data-range="24h" aria-pressed="false">24H</button>
+          </div>
+        </div>
+        <div class="dist" id="dist"></div>
+        <p class="hint">Recent shares by how far each got toward a block, as a percentage of the network target. Each column is ten times further than the one before; the last one is a block.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- WORKERS -->
+  <section id="tab-workers" class="hidden">
+    <div class="card">
+      <div class="toolbar">
+        <div class="range" id="workerFilter">
+          <button data-f="all" aria-pressed="true">All <span id="cAll">0</span></button>
+          <button data-f="active" aria-pressed="false">Active <span id="cActive">0</span></button>
+          <button data-f="offline" aria-pressed="false">Offline <span id="cOffline">0</span></button>
+        </div>
+        <input type="text" id="workerSearch" placeholder="Search worker or account" style="margin-left:auto;width:260px">
+      </div>
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th>Worker</th><th>Account</th><th class="num">Hashrate</th><th class="num">Share difficulty</th><th class="num">Shares</th><th class="num">Reject</th><th class="num">Last share</th><th>Status</th></tr></thead>
+          <tbody id="workerRows"></tbody>
+        </table>
+      </div>
+      <p class="hint">A worker's hashrate appears once it has sent about twenty shares; until then a figure would be guesswork. Worker history resets when the service restarts.</p>
+    </div>
+  </section>
+
+  <!-- EARNINGS -->
+  <section id="tab-blocks" class="hidden">
+    <div class="grid g4">
+      <div class="card accent">
+        <div class="label">Blocks found</div>
+        <div class="big" id="eFound">0</div>
+        <div class="kv"><span id="eRate">–</span></div>
+      </div>
+      <div class="card">
+        <div class="label">Earned (matured)</div>
+        <div class="big" id="eEarned">–</div>
+        <div class="kv"><span id="eSplit">–</span></div>
+      </div>
+      <div class="card">
+        <div class="label">Chance within a year</div>
+        <div class="big" id="eYear">–</div>
+        <div class="kv"><span>at your current hashrate</span></div>
+      </div>
+      <div class="card">
+        <div class="label">Network</div>
+        <div class="big" id="eNet">–</div>
+        <div class="kv"><span>difficulty <b id="eDiff">–</b></span></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:12px">
+      <div class="card-h"><h2>Blocks you have found</h2><span class="label" id="railNote"></span>
+        <a class="linkish" href="dash/export.csv" style="margin-left:auto">export csv</a></div>
+      <div class="rail" id="blockRail"></div>
+      <p class="hint">Rewards shown are the block subsidy only. A block you find also collects its transaction fees, so the real amount is a little higher. A block reward can be spent after 100 confirmations.</p>
+    </div>
+  </section>
+
+  <!-- CONNECT -->
+  <section id="tab-connect" class="hidden">
+    <div class="grid g2">
+      <div class="card">
+        <div class="step"><div class="n">01</div><div>
+          <div class="label">Payout destination</div>
+          <div id="cPayout" class="st" style="margin-top:10px">–</div>
+          <p class="hint" id="cPayoutNote" style="margin-top:6px"></p>
+          <div id="cPayoutShow" class="hidden" style="margin-top:10px">
+            <div class="out-row" style="padding:6px 0"><span class="label">Pays to</span><code id="cPayAddr" class="mono"></code></div>
+            <p class="hint" style="margin-top:8px">To change it, open <b>Payout</b> in this service&rsquo;s StartOS actions. It is deliberately not editable here, so nothing on this page can misdirect a block.</p>
+          </div>
+          <div id="cPayoutBuild" class="hidden" style="margin-top:10px">
+            <input type="text" id="cBuildAddr" placeholder="Bitcoin Cash address (bitcoincash:q…)" style="width:100%" autocomplete="off" spellcheck="false">
+            <div id="cBuildErr" class="err-text hidden">That does not look like a Bitcoin Cash address.</div>
+            <p class="hint" style="margin-top:8px">Typed here, it stays in <b>this browser only</b>. It is built into the username below, which your miner sends when it connects. The server checks it properly and refuses the miner if it is wrong.</p>
+          </div>
+        </div></div>
+        <div class="step"><div class="n">02</div><div>
+          <div class="label">Worker name</div>
+          <p class="hint">A short label for this machine, shown on the Workers tab.</p>
+          <input type="text" id="cWorker" placeholder="s21-01" style="width:100%;margin-top:8px" autocomplete="off" spellcheck="false">
+        </div></div>
+        <div class="step"><div class="n">03</div><div>
+          <div class="label">Share difficulty</div>
+          <div class="opts" id="cDiff">
+            <button class="opt" data-v="var" aria-pressed="true"><b>VarDiff</b>auto-adjusts</button>
+            <button class="opt" data-v="fixed" aria-pressed="false"><b>Starting value</b>from your hashrate</button>
+          </div>
+          <div id="cFixedBox" class="hidden" style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+            <input type="number" id="cRate" min="0" step="any" placeholder="200" style="width:120px">
+            <select id="cUnit"><option value="1e9">GH/s</option><option value="1e12" selected>TH/s</option><option value="1e15">PH/s</option></select>
+            <span class="hint" id="cDiffHint" style="margin:0">about one share every 15 seconds</span>
+          </div>
+        </div></div>
+      </div>
+      <div>
+        <div class="card accent" style="position:sticky;top:12px">
+          <div class="card-h"><h2>Your miner settings</h2></div>
+          <div id="cPayWarn" class="banner hidden" style="margin-bottom:12px"><span class="dot warn"></span><span style="font-size:14px">No payout destination is set, so the stratum is not listening yet. These settings are right, but a miner pointed here will not connect until you choose one with the Payout action in StartOS.</span></div>
+          <div id="cSyncWarn" class="banner hidden" style="margin-bottom:12px"><span class="dot warn"></span><span style="font-size:14px">The node isn't synced yet. Wait for it to finish before pointing miners here.</span></div>
+          <div class="out">
+            <div class="out-row"><span class="label">Pool URL</span><code id="oUrl"></code><button class="copy" data-copy="oUrl">copy</button></div>
+            <div class="out-row"><span class="label">Username</span><code id="oUser"></code><button class="copy" data-copy="oUser">copy</button></div>
+            <div class="out-row"><span class="label">Password</span><code id="oPass"></code><button class="copy" data-copy="oPass">copy</button></div>
+          </div>
+          <p class="hint" style="margin-top:12px">Use the server's LAN address shown in StartOS if this page was opened through another address. <span id="cFeeNote">Rewards go 100% to your payout address; there is no pool fee.</span></p>
+          <div style="margin-top:12px"><div class="label">Stratum port</div><div class="mono" id="pStratum">–</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span>Community StartOS package · solo mining, no pool fee</span>
+    <span id="updated">–</span>
+  </footer>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  const MODE = (document.querySelector('meta[name="dash-mode"]') || {}).content || 'auto';
+  const CHAIN = 'bitcoin-cash';
+  const TICKER = 'BCH';
+  let PORT = 4444;   // fallback only; dash/summary reports the one in use
+  /* SHA-256d difficulty 1 is 2^32 hashes (0xffff << 208), NOT scrypt's 2^16.
+     The wrong constant makes every hashrate and difficulty on this page wrong
+     by a factor of 65,536 while still looking plausible. */
+  const DIFF1 = 4294967296;
+  /* Shape check only, to catch a paste of the wrong thing. The stratum decodes
+     the address properly and refuses the miner if it is wrong. */
+  const ADDR_RE = /^(?:(?:bitcoincash:)?[qp][02-9ac-hj-np-z]{41}|[13][a-km-zA-HJ-NP-Z1-9]{25,34})$/i;
+  const $ = (id) => document.getElementById(id);
+  const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem('bchdash.' + k); return v === null ? d : v } catch (e) { return d } },
+    set(k, v) { try { localStorage.setItem('bchdash.' + k, v) } catch (e) {} },
+  };
+
+  /* "This session" means since this page was opened. A counter going
+     backwards means the stratum restarted, which rebases the session rather
+     than printing a negative. */
+  const session = { start: Date.now(), base: null };
+  function sessionCounts(a) {
+    const cur = { valid: a.sharesValid || 0, stale: a.sharesStale || 0 };
+    const b = session.base;
+    if (!b || cur.valid < b.valid || cur.stale < b.stale) { session.base = cur; return { valid: 0, stale: 0 } }
+    return { valid: cur.valid - b.valid, stale: cur.stale - b.stale };
+  }
+
+  const state = { tab: 'dashboard', perfRange: '24h', shareRange: '1h', wFilter: 'all', demo: false, data: null };
+
+  // ── formatting ──────────────────────────────────────────────────────────
+  const UNITS = ['H/s', 'KH/s', 'MH/s', 'GH/s', 'TH/s', 'PH/s', 'EH/s'];
+  function fmtHash(h) {
+    if (!isFinite(h) || h <= 0) return ['0', 'H/s'];
+    let i = 0; while (h >= 1000 && i < UNITS.length - 1) { h /= 1000; i++ }
+    return [h >= 100 ? h.toFixed(0) : h >= 10 ? h.toFixed(1) : h.toFixed(2), UNITS[i]];
+  }
+  const hashStr = (h) => fmtHash(h).join(' ');
+  const hashHtml = (h) => { const [n, u] = fmtHash(h); return esc(n) + '<small>' + u + '</small>' };
+  const fmtNum = (n) => Math.round(n).toLocaleString('en-US');
+  function fmtCompact(n) {
+    if (!isFinite(n)) return '–';
+    const a = Math.abs(n);
+    if (a >= 1e15) return (n / 1e15).toFixed(2) + 'Q';
+    if (a >= 1e12) return (n / 1e12).toFixed(2) + 'T';
+    if (a >= 1e9) return (n / 1e9).toFixed(2) + 'B';
+    if (a >= 1e6) return (n / 1e6).toFixed(2) + 'M';
+    if (a >= 1e3) return (n / 1e3).toFixed(1) + 'K';
+    return n.toFixed(a < 10 ? 2 : 0);
+  }
+  function ago(ts) {
+    if (!ts) return '–';
+    const ms = new Date(ts).getTime();
+    if (!isFinite(ms) || ms < 946684800000) return 'never';
+    const s = Math.max(0, (Date.now() - ms) / 1000);
+    if (s < 60) return Math.round(s) + 's ago';
+    if (s < 3600) return Math.round(s / 60) + 'm ago';
+    if (s < 86400) return Math.round(s / 3600) + 'h ago';
+    return Math.round(s / 86400) + 'd ago';
+  }
+  function dur(sec) {
+    if (!isFinite(sec) || sec <= 0) return '–';
+    if (sec < 90) return Math.round(sec) + ' s';
+    if (sec < 5400) return Math.round(sec / 60) + ' min';
+    if (sec < 172800) return (sec / 3600).toFixed(1) + ' h';
+    const d1 = (v) => (v < 10 ? v.toFixed(1) : String(Math.round(v)));
+    if (sec < 86400 * 400) return d1(sec / 86400) + ' days';
+    return d1(sec / 86400 / 365) + ' years';
+  }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])) }
+  const pct = (x, d = 2) => isFinite(x) ? x.toFixed(d) + '%' : '–';
+  /* Solo luck lives far below one percent; hold about three significant
+     figures down there instead of rounding everything to "0.00%". */
+  const luckStr = (x) => !isFinite(x) || x <= 0 ? '–'
+    : x >= 1000 ? (x / 100).toFixed(0) + 'x'
+    : x >= 10 ? pct(x, 1)
+    : x >= 1 ? pct(x, 2)
+    : pct(x, Math.min(8, 2 + Math.ceil(-Math.log10(x))));
+  const fmtBCH = (v) => (Math.round(v * 1e4) / 1e4).toString();
+
+  // ── data ────────────────────────────────────────────────────────────────
+  async function getJSON(path) {
+    const r = await fetch(path, { cache: 'no-store' });
+    if (!r.ok) throw new Error(path + ' ' + r.status);
+    return r.json();
+  }
+  async function loadLive() {
+    const [summary, workers, blocks, history, shares] = await Promise.all([
+      getJSON('dash/summary'), getJSON('dash/workers'), getJSON('dash/blocks'),
+      getJSON('dash/history?range=' + state.perfRange), getJSON('dash/shares?range=' + state.shareRange),
+    ]);
+    return { summary, workers, blocks, history, shares };
+  }
+
+  /* Deterministic generated data for previews, clearly labelled on screen.
+     Realistic rather than flattering: a home rig against an EH/s-scale
+     network, no blocks found. A preview where the lottery has already paid
+     out would misrepresent what this does. */
+  function demoData() {
+    const now = Date.now();
+    let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const workers = [['s21-garage', 200e12], ['s19-basement', 104e12], ['bitaxe-desk', 1.1e12], ['s9-spare', 0]]
+      .map(([name, h]) => ({
+        workerName: 'awm.' + name, account: 'awm', rig: name,
+        hashrate: h, hashrateErr: h ? 0.08 : 0, difficulty: h ? Math.pow(2, Math.round(Math.log2(h * 15 / DIFF1))) : 0,
+        sharesValid: Math.round(900 + rnd() * 3000), sharesStale: Math.round(rnd() * 3),
+        lastShareAt: new Date(now - (h ? rnd() * 30000 : 5.5 * 3600e3)).toISOString(),
+        status: h ? 'active' : 'offline',
+      }));
+    const hs = workers.reduce((a, w) => a + w.hashrate, 0);
+    const span = { '1h': 3600e3, '24h': 86400e3, '7d': 7 * 86400e3 }[state.perfRange];
+    const hist = [];
+    for (let k = 0; k <= 180; k++) {
+      const wob = 1 + 0.04 * Math.sin(k / 9) + (rnd() - 0.5) * 0.05;
+      hist.push([now - span + (span * k) / 180, hs * wob, Math.max(0, (rnd() - 0.85) * 0.4)]);
+    }
+    const netDiff = 5.4e11;
+    const shares = [];
+    for (let k = 0; k < 400; k++) {
+      const d = 4194304 * Math.pow(10, -Math.log10(rnd() + 1e-12) * 1.0) * (0.5 + rnd());
+      shares.push({ t: now - rnd() * 3600e3, diff: d, threshold: netDiff, isBlock: d >= netDiff });
+    }
+    const node = { reachable: true, synced: true, height: 931204, tip: 931204, behind: 0 };
+    const netHash = netDiff * DIFF1 / 600;
+    const perDay = 144 * hs / netHash;
+    const chains = { [CHAIN]: { hashrate: hs, hashrateErr: 0.07, difficulty: netDiff, netHashrate: netHash,
+      blockReward: 3.125, blockSeconds: 600, blocksFound: 0, node,
+      expectedDays: 1 / perDay, oddsPerYear: 1 - Math.exp(-365.25 * perDay), sharesValid: 7420, sharesStale: 6,
+      best: { difficulty: 3.1e9, luckPct: 0.574, worker: 'awm.s21-garage', at: new Date(now - 31 * 3600e3).toISOString() } } };
+    const summary = { chains, order: [CHAIN], node, stratumOK: true, stratumPort: 4444,
+      payoutMode: 'address', workerHint: 'awm.rig1',
+      payoutAddresses: [{ key: 'demo', kind: 'fixed', isDefault: true, address: 'bitcoincash:qpm2qsznhks23z7629mms6s4cwef74vcwvy22gdx6a' }],
+      hashrate: hs, hashrateErr: 0.07, uptimeSeconds: 86400 * 11 };
+    return { summary, workers, blocks: [], history: { [CHAIN]: hist }, shares: { [CHAIN]: shares } };
+  }
+
+  function normalize(d) {
+    d.workers = Array.isArray(d.workers) ? d.workers : [];
+    d.blocks = Array.isArray(d.blocks) ? d.blocks : [];
+    d.history = d.history || {};
+    d.shares = d.shares || {};
+    d.summary = d.summary || {};
+    d.summary.chains = d.summary.chains || {};
+    if (!Array.isArray(d.history[CHAIN])) d.history[CHAIN] = [];
+    if (!Array.isArray(d.shares[CHAIN])) d.shares[CHAIN] = [];
+    if (Number(d.summary.stratumPort) > 0) PORT = Number(d.summary.stratumPort);
+    return d;
+  }
+
+  async function refresh() {
+    try {
+      state.data = normalize(await loadLive());
+      state.demo = false;
+    } catch (e) {
+      if (MODE === 'live') {
+        setNode('bad', 'dashboard API unreachable');
+        $('updated').textContent = 'retrying…';
+        return;
+      }
+      state.data = normalize(demoData());
+      state.demo = true;
+    }
+    $('demoPill').classList.toggle('hidden', !state.demo);
+    render();
+    $('updated').textContent = 'updated ' + new Date().toLocaleTimeString();
+  }
+
+  // ── render ──────────────────────────────────────────────────────────────
+  function setNode(kind, text) {
+    $('nodePill').innerHTML = '<span class="dot ' + kind + '"></span><span>' + esc(text) + '</span>';
+  }
+
+  function render() {
+    const d = state.data; if (!d) return;
+    const n = d.summary.node || {};
+    const blind = d.summary.stratumOK === false;
+    const unreachable = !blind && n.reachable === false;
+    const syncing = !blind && !unreachable && !n.synced;
+    if (blind) setNode('bad', "stratum not answering");
+    else if (unreachable) setNode('bad', "can't reach the node");
+    else if (n.synced) setNode('ok', 'synced · block ' + fmtNum(n.height || 0));
+    else setNode('warn', 'syncing · ' + fmtNum(n.height || 0) + ' / ' + fmtNum(n.tip || 0));
+
+    $('syncBanner').classList.toggle('hidden', !syncing && !blind && !unreachable);
+    $('cSyncWarn').classList.toggle('hidden', !syncing);
+    const t = $('syncBanner').querySelector('.t');
+    if (blind) {
+      t.textContent = 'Stratum not answering';
+      $('syncText').textContent = 'The stratum’s stats API is not answering, so this page has nothing to show. It is usually still starting; give it a minute.';
+      $('syncFill').style.width = '0%';
+    } else if (unreachable) {
+      t.textContent = 'Node unreachable';
+      /* The usual cause is Share RPC being off on the node, which StartOS
+         does not treat as a broken dependency: the node can be running and
+         synced and still refuse us. Say so plainly. */
+      $('syncText').textContent = 'This service cannot reach the Bitcoin Cash node’s RPC. Check that the node is running and that “Share RPC with other packages” is on in its Settings.';
+      $('syncFill').style.width = '0%';
+    } else if (syncing) {
+      t.textContent = 'Node syncing';
+      const p = n.tip ? Math.min(100, (100 * (n.height || 0)) / n.tip) : 0;
+      $('syncText').textContent = 'Block ' + fmtNum(n.height || 0) + ' of ' + fmtNum(n.tip || 0) + ' (' + fmtNum(n.behind || 0) + ' behind). Don’t point miners here until the node has caught up.';
+      $('syncFill').style.width = p.toFixed(1) + '%';
+    }
+    for (const [name, fn] of [['dashboard', renderDashboard], ['workers', renderWorkers], ['blocks', renderBlocks], ['connect', renderConnect]]) {
+      try { fn() } catch (e) { console.error('render ' + name + ' failed:', e) }
+    }
+  }
+
+  function renderDashboard() {
+    const d = state.data;
+    const a = d.summary.chains[CHAIN] || {};
+    const ws = d.workers;
+    const active = ws.filter((w) => w.status === 'active');
+    const hp = d.history[CHAIN];
+    const avg = hp.length ? hp.reduce((s, pt) => s + (pt[1] || 0), 0) / hp.length : 0;
+    $('kHashAvgLabel').textContent = state.perfRange.toUpperCase();
+    const sess = sessionCounts(a);
+    const total = sess.valid + sess.stale;
+    $('kHash').innerHTML = hashHtml(a.hashrate || 0);
+    $('kHashAvg').textContent = hp.length ? hashStr(avg) : '–';
+    $('kRej').textContent = pct(total ? (100 * sess.stale) / total : 0);
+    $('kWorkers').textContent = ws.length;
+    $('kActive').textContent = active.length;
+    $('kOffline').textContent = ws.length - active.length;
+    $('kShares').textContent = fmtNum(sess.valid);
+    $('kStale').textContent = fmtNum(sess.stale);
+    $('kSince').textContent = 'over ' + dur((Date.now() - session.start) / 1000);
+    if (a.expectedDays > 0) {
+      $('kEta').innerHTML = '<span style="color:var(--acc)">~' + dur(a.expectedDays * 86400) + '</span>';
+      $('kOdds').innerHTML = '<span><b>' + pct(100 * (a.oddsPerYear || 0), (a.oddsPerYear || 0) < 0.1 ? 2 : 1) + '</b> chance within a year</span>';
+    } else {
+      $('kEta').textContent = '–';
+      $('kOdds').innerHTML = '<span>connect a miner to see the odds</span>';
+    }
+    $('kReward').innerHTML = a.blockReward ? '<span>wins <b>' + fmtBCH(a.blockReward) + '</b> ' + TICKER + ' + fees</span>' : '<span>–</span>';
+    drawPerf();
+    renderBest();
+    renderDist();
+  }
+
+  /* A solo rig at these odds mostly shows zero blocks found, which says
+     nothing about whether the hardware is working. How close you have come is
+     always a real number and only ever improves. */
+  function renderBest() {
+    const best = ((state.data.summary.chains[CHAIN] || {}).best) || {};
+    const p = best.luckPct || 0;
+    /* Square-root scale on the bar: on a linear one every honest solo share
+       is an invisible sliver, which reads as broken rather than unlikely. */
+    const fill = p > 0 ? Math.max(1.5, Math.min(100, Math.sqrt(p) * 10)) : 0;
+    const need = p > 0 && p < 100 ? 100 / p : 0;
+    $('bestNote').textContent = p ? 'best share so far' : 'no shares yet';
+    $('bestOne').innerHTML =
+      '<div class="big" style="font-size:34px;color:' + (p ? 'var(--acc)' : 'var(--dim)') + '">' + (p ? luckStr(p) : '–') + '</div>'
+      + '<div class="kv" style="margin-bottom:10px"><span>' + (p ? 'of a block · share difficulty <b>' + fmtCompact(best.difficulty || 0) + '</b>' : 'connect a miner') + '</span></div>'
+      + '<div class="track"><div class="fill" style="width:' + fill.toFixed(1) + '%"></div></div>'
+      + '<div class="kv" style="margin-top:8px">'
+      + (need > 1 ? '<span>needed <b>' + (need >= 100 ? fmtNum(need) : need.toFixed(1)) + '×</b> more</span>'
+          : p >= 100 ? '<span><b>cleared the target</b></span>' : '<span>&nbsp;</span>')
+      + (best.worker ? '<span>' + esc(String(best.worker).split('.').pop()) + '</span>' : '')
+      + (best.at ? '<span>' + ago(best.at) + '</span>' : '') + '</div>';
+  }
+
+  function renderDist() {
+    const rows = state.data.shares[CHAIN] || [];
+    const edges = [1e-6, 1e-5, 1e-4, 1e-3, 1e-2, 1];
+    const labels = ['<0.001%', '0.001%', '0.01%', '0.1%', '1%+', 'block'];
+    const counts = [0, 0, 0, 0, 0, 0];
+    rows.forEach((r) => {
+      if (!(r.threshold > 0)) return;
+      const f = r.diff / r.threshold;
+      let i = 0; while (i < edges.length && f >= edges[i]) i++;
+      counts[Math.min(5, i)]++;
+    });
+    const max = Math.max(1, ...counts);
+    $('dist').innerHTML = rows.length ? counts.map((c, i) =>
+      '<div class="col"><div class="n">' + fmtNum(c) + '</div><div class="b' + (i === 5 ? ' win' : '') + '" style="height:'
+      + (c ? Math.max(3, 100 * Math.sqrt(c / max)) : 0).toFixed(1) + '%"></div><div class="lab">' + labels[i] + '</div></div>').join('')
+      : '<div class="empty" style="grid-column:1/-1">No shares in this range yet.</div>';
+  }
+
+  function renderWorkers() {
+    const q = $('workerSearch').value.trim().toLowerCase();
+    const all = state.data.workers;
+    $('cAll').textContent = all.length;
+    $('cActive').textContent = all.filter((w) => w.status === 'active').length;
+    $('cOffline').textContent = all.filter((w) => w.status !== 'active').length;
+    const rows = all.filter((w) => state.wFilter === 'all' || (state.wFilter === 'active' ? w.status === 'active' : w.status !== 'active'))
+      .filter((w) => !q || (w.workerName || '').toLowerCase().includes(q) || (w.account || '').toLowerCase().includes(q))
+      .sort((x, y) => y.hashrate - x.hashrate);
+    $('workerRows').innerHTML = rows.length ? rows.map((w) => {
+      const t = (w.sharesValid || 0) + (w.sharesStale || 0);
+      const rej = t ? (100 * (w.sharesStale || 0)) / t : 0;
+      const st = w.status === 'active' ? '<span class="st" style="color:var(--green)"><span class="dot ok"></span>active</span>' : '<span class="st" style="color:var(--amber)"><span class="dot warn"></span>offline</span>';
+      return '<tr><td title="' + esc(w.workerName || '') + '">' + esc(w.rig || w.workerName || 'default') + '</td>'
+        + '<td class="mono">' + esc(w.account || '') + '</td>'
+        + '<td class="num">' + (w.hashrate ? hashStr(w.hashrate) : 'warming up') + '</td>'
+        + '<td class="num">' + (w.difficulty ? fmtCompact(w.difficulty) : '–') + '</td>'
+        + '<td class="num">' + fmtNum(w.sharesValid || 0) + '</td>'
+        + '<td class="num">' + pct(rej) + '</td>'
+        + '<td class="num">' + ago(w.lastShareAt) + '</td><td>' + st + '</td></tr>';
+    }).join('') : '<tr><td colspan="8" class="empty">' + (all.length ? 'No workers match.' : 'No miners have connected yet.') + '</td></tr>';
+  }
+
+  function renderBlocks() {
+    const d = state.data;
+    const cs = d.summary.chains[CHAIN] || {};
+    const items = d.blocks;
+    const live = items.filter((b) => !b.orphaned);
+    const mature = live.filter((b) => b.mature);
+    const orphans = items.length - live.length;
+    $('eFound').textContent = fmtNum(live.length);
+    $('eRate').textContent = cs.expectedDays > 0 ? 'about one every ' + dur(cs.expectedDays * 86400) : 'connect a miner to see the odds';
+    /* Matured only: a block reward is locked for 100 confirmations, and
+       counting a fresh one as money overstates what can be spent. */
+    $('eEarned').innerHTML = live.length ? fmtBCH(mature.reduce((s, b) => s + (b.reward || 0), 0)) + '<small>' + TICKER + '</small>' : '–';
+    $('eSplit').innerHTML = live.length
+      ? '<b>' + mature.length + '</b> of ' + live.length + ' matured' + (orphans ? ' · <b>' + orphans + '</b> orphaned' : '')
+      : 'nothing yet — at solo odds that is normal';
+    $('eYear').textContent = cs.oddsPerYear > 0 ? pct(100 * cs.oddsPerYear, cs.oddsPerYear < 0.1 ? 2 : 1) : '–';
+    $('eNet').innerHTML = cs.netHashrate ? hashHtml(cs.netHashrate) : '–';
+    $('eDiff').textContent = cs.difficulty ? fmtCompact(cs.difficulty) : '–';
+
+    const rail = items.slice(0, 24);
+    $('railNote').textContent = rail.length ? rail.length + (rail.length === 1 ? ' block' : ' blocks') : 'none yet';
+    $('blockRail').innerHTML = rail.length ? rail.map((b) => {
+      const kind = b.orphaned ? 'orphaned' : b.mature ? 'block' : 'pending';
+      const st = b.orphaned ? 'orphaned' : b.mature ? 'spendable' : 'locked';
+      const conf = Math.max(0, b.confirmations || 0);
+      return '<div class="blk ' + kind + '"><span class="st">' + st + '</span>'
+        + '<div class="h" title="' + esc(b.hash || '') + '">#' + fmtNum(b.height) + '</div>'
+        + '<div class="rw">' + fmtBCH(b.reward || 0) + ' <span class="label">' + TICKER + '</span></div>'
+        + '<div class="meta" title="' + esc(b.worker || '') + '">' + esc(String(b.worker || '').split('.').pop()) + '<br>'
+        + ago(b.foundAt) + ' · '
+        + (b.orphaned ? '<span class="dim" title="Your node accepted it, but the network kept another block at this height">not rewarded</span>'
+            : b.mature ? 'matured' : fmtNum(conf) + '/100 conf')
+        + '</div></div>';
+    }).join('') : '<div class="empty" style="flex:1">No blocks yet. At solo odds that is the expected state, not a fault. How close you have come is on the Dashboard.</div>';
+  }
+
+  const NS = 'http://www.w3.org/2000/svg';
+  function el(tag, attrs, parent) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e }
+  function niceMax(v) { if (v <= 0) return 1; const p = Math.pow(10, Math.floor(Math.log10(v))); const m = v / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p }
+  function timeLabel(t, span) {
+    const dt = new Date(t);
+    return span > 2 * 86400e3 ? dt.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : dt.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+  }
+
+  function drawPerf() {
+    const svg = $('perfChart'); svg.innerHTML = '';
+    const W = 1000, H = 280, L = 80, R = 50, T = 14, B = 30;
+    const col = css('--acc'), col2 = css('--acc2');
+    const pts = state.data.history[CHAIN];
+    const setLegend = (cur, avg) => {
+      $('perfLegend').innerHTML =
+        '<span><i style="background:var(--acc);height:9px;width:9px;border-radius:2px"></i>Current: <b style="color:var(--text);font-weight:500">' + esc(cur) + '</b></span>'
+        + '<span><i style="background:var(--green);height:9px;width:9px;border-radius:2px"></i>' + state.perfRange.toUpperCase() + ' avg: <b style="color:var(--text);font-weight:500">' + esc(avg) + '</b></span>'
+        + '<span><i style="background:var(--muted);height:1px"></i>reject %</span>';
+    };
+    setLegend('–', '–');
+    if (!pts.length || !pts.some((p) => p[1] > 0)) {
+      el('text', { x: W / 2, y: H / 2, 'text-anchor': 'middle' }, svg).textContent = 'No hashrate recorded in this range yet';
+      return;
+    }
+    const t0 = pts[0][0], t1 = pts[pts.length - 1][0];
+    const X = (t) => L + ((t - t0) / Math.max(1, t1 - t0)) * (W - L - R);
+    /* Averaged into buckets so each segment is one visible straight line
+       between two markers rather than many tiny ones. */
+    const BUCKETS = 26;
+    const plot = [];
+    if (pts.length <= BUCKETS) plot.push(...pts);
+    else {
+      const width = (t1 - t0) / BUCKETS;
+      for (let b = 0; b < BUCKETS; b++) {
+        const lo = t0 + b * width, hi = b === BUCKETS - 1 ? t1 + 1 : lo + width;
+        const inB = pts.filter((q) => q[0] >= lo && q[0] < hi);
+        if (!inB.length) continue;
+        plot.push([0, 1, 2].map((j) => inB.reduce((a, q) => a + q[j], 0) / inB.length));
+      }
+    }
+    const gmax = niceMax(Math.max(...plot.map((p) => p[1])) * 1.15);
+    const Y = (v) => T + (1 - v / gmax) * (H - T - B);
+    for (let i = 0; i <= 4; i++) {
+      const v = (gmax * i) / 4, y = Y(v);
+      el('line', { x1: L, x2: W - R, y1: y, y2: y, stroke: css('--line'), 'stroke-dasharray': '3 5' }, svg);
+      el('text', { x: L - 8, y: y + 3, 'text-anchor': 'end' }, svg).textContent = hashStr(v);
+    }
+    const rmax = 5;
+    [0, 2.5, 5].forEach((r) => { el('text', { x: W - R + 8, y: Y((r / rmax) * gmax) + 3 }, svg).textContent = r + '%' });
+    for (let i = 0; i <= 5; i++) { const t = t0 + ((t1 - t0) * i) / 5; el('text', { x: X(t), y: H - 8, 'text-anchor': 'middle' }, svg).textContent = timeLabel(t, t1 - t0) }
+    const defs = el('defs', {}, svg);
+    const g = el('linearGradient', { id: 'gHash', x1: 0, x2: 0, y1: 0, y2: 1 }, defs);
+    el('stop', { offset: '0%', 'stop-color': col, 'stop-opacity': 0.28 }, g);
+    el('stop', { offset: '100%', 'stop-color': col2, 'stop-opacity': 0 }, g);
+    const line = plot.map((p, i) => (i ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join('');
+    el('path', { d: line + 'L' + X(plot[plot.length - 1][0]).toFixed(1) + ' ' + (H - B) + 'L' + X(plot[0][0]).toFixed(1) + ' ' + (H - B) + 'Z', fill: 'url(#gHash)' }, svg);
+    el('path', { d: line, fill: 'none', stroke: col, 'stroke-width': 2, 'stroke-linejoin': 'miter' }, svg);
+    plot.forEach((p) => {
+      const c = el('circle', { cx: X(p[0]).toFixed(1), cy: Y(p[1]).toFixed(1), r: 3.4, fill: css('--panel'), stroke: col, 'stroke-width': 2 }, svg);
+      el('title', {}, c).textContent = hashStr(p[1]) + ' · ' + new Date(p[0]).toLocaleString();
+    });
+    const rej = plot.map((p, i) => (i ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y((Math.min(rmax, p[2]) / rmax) * gmax).toFixed(1)).join('');
+    el('path', { d: rej, fill: 'none', stroke: css('--muted'), 'stroke-width': 1, 'stroke-dasharray': '2 3' }, svg);
+    const mean = pts.reduce((s, p) => s + p[1], 0) / pts.length;
+    setLegend(hashStr(pts[pts.length - 1][1]), hashStr(mean));
+  }
+
+  // ── connect builder ─────────────────────────────────────────────────────
+  const cfg = { diff: store.get('c.diff', 'var') };
+  function pressGroup(id, val) { document.querySelectorAll('#' + id + ' [data-v]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === val))) }
+  function renderConnect() {
+    pressGroup('cDiff', cfg.diff);
+    $('cFixedBox').classList.toggle('hidden', cfg.diff !== 'fixed');
+    const host = location.hostname || 'your-server.local';
+    const sum = (state.data && state.data.summary) || {};
+    const mode = sum.payoutMode;
+    $('oUrl').textContent = 'stratum+tcp://' + host + ':' + PORT;
+    const worker = $('cWorker').value.trim().replace(/[^A-Za-z0-9_-]/g, '');
+    const hint = String(sum.workerHint || '');
+    const account = hint.split('.')[0];
+    if (mode === 'workerName') {
+      const ba = $('cBuildAddr').value.trim();
+      $('cBuildErr').classList.toggle('hidden', !ba || ADDR_RE.test(ba));
+      $('oUser').textContent = ADDR_RE.test(ba) ? ba + '.' + (worker || 'rig1') : 'enter your address above';
+    } else {
+      $('oUser').textContent = account ? account + '.' + (worker || 'rig1') : (worker || 'rig1');
+    }
+    const payout = {
+      address: ['address you saved', 'Every block pays straight to the address you set with the Payout action in StartOS. The coins land in a wallet you already hold, and nothing spendable sits on this server.'],
+      workerName: ['set per miner', 'Nothing is stored on this server. Each miner sends your address in its username, so it lives only in your miners’ own settings. Stratum is plaintext, so the address crosses your network on every reconnect.'],
+    }[mode];
+    $('cPayWarn').classList.toggle('hidden', Boolean(payout) || !mode);
+    $('cFeeNote').textContent = payout ? 'Rewards go 100% to your payout address; there is no pool fee.' : 'There is no pool fee here, but nothing is set to be paid yet.';
+    const tgt = (sum.payoutAddresses || []).find((x) => x.isDefault) || (sum.payoutAddresses || [])[0];
+    const showStored = Boolean(tgt && tgt.address && mode === 'address');
+    $('cPayoutShow').classList.toggle('hidden', !showStored);
+    if (showStored) $('cPayAddr').textContent = tgt.address;
+    $('cPayoutBuild').classList.toggle('hidden', mode !== 'workerName');
+    $('cPayout').innerHTML = payout ? '<span class="dot ok"></span> ' + payout[0] : '<span class="dot warn"></span> not set';
+    $('cPayoutNote').textContent = payout ? payout[1]
+      : 'Nothing is chosen yet, so the stratum does not accept miners at all. Run the Payout action in StartOS. There is no default on purpose: a server mining into nowhere looks exactly like a working one until the day you win.';
+    const parts = [];
+    if (cfg.diff === 'fixed') {
+      const h = parseFloat($('cRate').value) * parseFloat($('cUnit').value);
+      if (h > 0) {
+        const dval = (h * 15) / DIFF1;
+        const shown = dval >= 100 ? Math.round(dval) : +dval.toPrecision(3);
+        parts.push('d=' + shown);
+        $('cDiffHint').textContent = 'd=' + shown + ' gives about one share every 15 seconds';
+      } else $('cDiffHint').textContent = 'enter your hashrate to calculate d';
+    }
+    // '_' rather than ',': some Canaan/Avalon firmware refuses a comma here.
+    $('oPass').textContent = parts.length ? parts.join('_') : 'x';
+    $('pStratum').textContent = ':' + PORT;
+  }
+
+  // ── wiring ──────────────────────────────────────────────────────────────
+  function showTab(t) {
+    state.tab = t;
+    document.querySelectorAll('.tab').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === t)));
+    ['dashboard', 'workers', 'blocks', 'connect'].forEach((k) => $('tab-' + k).classList.toggle('hidden', k !== t));
+    if (state.data) render();
+  }
+  document.querySelectorAll('.tab').forEach((b) => b.addEventListener('click', () => showTab(b.dataset.tab)));
+  document.querySelectorAll('.range[data-range-for]').forEach((grp) => grp.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
+    grp.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    if (grp.dataset.rangeFor === 'perf') state.perfRange = b.dataset.range; else state.shareRange = b.dataset.range;
+    refresh();
+  })));
+  document.querySelectorAll('#workerFilter button').forEach((b) => b.addEventListener('click', () => {
+    state.wFilter = b.dataset.f; document.querySelectorAll('#workerFilter button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); renderWorkers();
+  }));
+  $('workerSearch').addEventListener('input', renderWorkers);
+  document.querySelectorAll('#cDiff .opt').forEach((b) => b.addEventListener('click', () => { cfg.diff = b.dataset.v; store.set('c.diff', cfg.diff); renderConnect() }));
+  $('cWorker').value = store.get('c.worker', '');
+  $('cWorker').addEventListener('input', () => { store.set('c.worker', $('cWorker').value.trim()); renderConnect() });
+  $('cRate').addEventListener('input', renderConnect); $('cUnit').addEventListener('change', renderConnect);
+  /* Deliberately NOT persisted: this mode exists because the operator does
+     not want the address stored, and a browser is a place too. */
+  $('cBuildAddr').addEventListener('input', renderConnect);
+  document.querySelectorAll('[data-copy]').forEach((b) => b.addEventListener('click', async () => {
+    const text = $(b.dataset.copy).textContent;
+    try { await navigator.clipboard.writeText(text); b.textContent = 'copied' } catch (e) {
+      const r = document.createRange(); r.selectNodeContents($(b.dataset.copy)); const s = getSelection(); s.removeAllRanges(); s.addRange(r); b.textContent = 'selected';
+    }
+    setTimeout(() => { b.textContent = 'copy' }, 1400);
+  }));
+  $('kReset').addEventListener('click', () => { session.start = Date.now(); session.base = null; if (state.data) renderDashboard() });
+
+  const savedTheme = store.get('theme', '');
+  if (savedTheme) document.documentElement.setAttribute('data-theme', savedTheme);
+  $('themeBtn').addEventListener('click', () => {
+    const dark = css('--bg') === '#000000';
+    const next = dark ? 'light' : 'dark'; document.documentElement.setAttribute('data-theme', next); store.set('theme', next); render();
+  });
+
+  renderConnect();
+  refresh();
+  setInterval(() => { if (!document.hidden) refresh() }, 10000);
+})();
+</script>
+</body>
+</html>
