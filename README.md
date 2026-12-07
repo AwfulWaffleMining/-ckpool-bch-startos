@@ -76,7 +76,7 @@ Password options: `d=N` sets the starting difficulty, rounded to a power of two 
 
 ## Dashboard API
 
-`/dash/summary`, `/dash/workers`, `/dash/blocks`, `/dash/history`, `/dash/shares`, `/dash/export.csv`, `/health`. Persistent state is `/data/dashboard/stats.json` (`storeVersion` 1). A block counts as orphaned only when `getblock` on its own hash reports `confirmations == -1`. A failed lookup is not an orphan.
+`/dash/summary`, `/dash/workers`, `/dash/blocks`, `/dash/history`, `/dash/shares`, `/dash/export.csv`, `/health`. Persistent state is `/data/dashboard/stats.json` (`storeVersion` 1). The collector polls the node every 30 s and reports it unreachable only after failures have lasted `nodeGrace` (75 s), keeping the last good chain facts until then; `node.checked` is false until the first poll finishes. A block counts as orphaned only when `getblock` on its own hash reports `confirmations == -1`. A failed lookup is not an orphan.
 
 ## Building and testing
 

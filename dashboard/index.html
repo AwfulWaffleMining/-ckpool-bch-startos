@@ -529,9 +529,13 @@ footer{margin-top:28px;padding-top:14px;border-top:1px solid var(--line);display
     const d = state.data; if (!d) return;
     const n = d.summary.node || {};
     const blind = d.summary.stratumOK === false;
-    const unreachable = !blind && n.reachable === false;
-    const syncing = !blind && !unreachable && !n.synced;
+    /* checked === false: the collector has not finished its first poll yet,
+       so reachable=false is a zero value, not an answer. */
+    const checking = !blind && n.checked === false;
+    const unreachable = !blind && !checking && n.reachable === false;
+    const syncing = !blind && !checking && !unreachable && !n.synced;
     if (blind) setNode('bad', "stratum not answering");
+    else if (checking) setNode('warn', 'checking the node…');
     else if (unreachable) setNode('bad', "can't reach the node");
     else if (n.synced) setNode('ok', 'synced · block ' + fmtNum(n.height || 0));
     else setNode('warn', 'syncing · ' + fmtNum(n.height || 0) + ' / ' + fmtNum(n.tip || 0));
@@ -548,7 +552,7 @@ footer{margin-top:28px;padding-top:14px;border-top:1px solid var(--line);display
       /* The usual cause is Share RPC being off on the node, which StartOS
          does not treat as a broken dependency: the node can be running and
          synced and still refuse us. Say so plainly. */
-      $('syncText').textContent = 'This service cannot reach the Bitcoin Cash node’s RPC. Check that the node is running and that “Share RPC with other packages” is on in its Settings.';
+      $('syncText').textContent = 'This service cannot reach the Bitcoin Cash node’s RPC. Check that the node is running and that “Share RPC with other packages” is on in its Settings.' + (n.error ? ' Last error: ' + n.error : '');
       $('syncFill').style.width = '0%';
     } else if (syncing) {
       t.textContent = 'Node syncing';
