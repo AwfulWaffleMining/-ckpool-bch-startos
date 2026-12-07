@@ -44,6 +44,7 @@ A solo SHA-256d stratum and dashboard for Bitcoin Cash, mining against the opera
 - **Keep the page free of external requests. (inherited)** No CDNs, no web fonts, no charting libraries. The bundled fonts are SIL OFL. Only `scripts/make-dashboard-preview.sh` adds web fonts, for the standalone preview, which never ships.
 - **Bump `storeVersion` when a stored field's MEANING changes. (inherited)** `Best` only ever goes up, so a record on the wrong scale is permanent.
 - **Never let two saves of `stats.json` run at once. (inherited)** The temp name carries the pid.
+- **One failed node poll is not an outage.** The collector reports the node unreachable only after RPC failures have lasted `nodeGrace` (75 s), and keeps the last good chain facts meanwhile. Reporting every failed poll flashed "Node unreachable" on a healthy, synced node. Before the first poll finishes, `node.checked` is false and the page says "checking", rather than reading the zero value as unreachable.
 - **A failed block lookup is NOT evidence of an orphan. (inherited)** Only `confirmations == -1` on our own hash is.
 - **Every Docker smoke test is wrapped in `timeout` and joined with `&&`. (inherited)** A build step that can hang is worse than one that can fail.
 - **getDefaultString charsets are COMMA-SEPARATED ranges (`'a-z,A-Z,0-9'`). (inherited)** None are used here yet; call any generator once in a scratch script before trusting it.

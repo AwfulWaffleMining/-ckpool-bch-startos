@@ -38,6 +38,13 @@ var chainOrder = []string{chainName}
 // Bitcoin Cash targets one block every 600 seconds.
 const blockSeconds = 600.0
 
+// nodeGrace is how long node RPC failures must persist before the node is
+// reported unreachable. One failed poll is not an outage: a node validating a
+// block, or a full RPC work queue, can miss a single call. Reporting it
+// flashed the "Node unreachable" banner for a poll at a time on a healthy
+// node. With 30 s polls, a real outage shows within about 90 s.
+const nodeGrace = 75 * time.Second
+
 // subsidyBCH is the block subsidy at a height: 50 BCH halving every 210,000
 // blocks. Computed rather than hard-coded so it stays right across a halving.
 // Fees are not included: a solo coinbase also collects them, so every reward
@@ -102,7 +109,10 @@ type NodeSummary struct {
 	Height    uint64 `json:"height"`
 	Tip       uint64 `json:"tip"`
 	Behind    int64  `json:"behind"`
-	Error     string `json:"error,omitempty"`
+	// Checked is false until the first poll finishes, so the page can say
+	// "checking" instead of reading a zero value as "unreachable".
+	Checked bool   `json:"checked"`
+	Error   string `json:"error,omitempty"`
 }
 
 type ChainSummary struct {
@@ -237,6 +247,9 @@ type collector struct {
 	cookie  string
 	port    int
 	saving  sync.Mutex // one save at a time; two concurrent saves truncated a file once
+	// First failure of the current run of node RPC failures; zero while the
+	// node answers. Touched only by the poll goroutine.
+	nodeFailSince time.Time
 }
 
 func newCollector(dataDir, stratum, rpcURL, cookie string, port int) *collector {
@@ -423,8 +436,29 @@ func (c *collector) poll() {
 	cs, ferr := c.chainFacts()
 	if ferr != nil {
 		log.Printf("node rpc: %v", ferr)
-		cs.Node = NodeSummary{Reachable: false, Error: ferr.Error()}
+		if c.nodeFailSince.IsZero() {
+			c.nodeFailSince = now
+		}
+		c.mu.RLock()
+		prev := c.chain
+		c.mu.RUnlock()
+		if prev.Node.Reachable && now.Sub(c.nodeFailSince) < nodeGrace {
+			// Within the grace period: keep the last good chain facts so the
+			// odds and network figures do not blink to zero either.
+			cs = ChainSummary{
+				Difficulty:  prev.Difficulty,
+				NetHashrate: prev.NetHashrate,
+				BlockReward: prev.BlockReward,
+				Node:        prev.Node,
+			}
+			cs.Node.Error = ferr.Error()
+		} else {
+			cs.Node = NodeSummary{Reachable: false, Error: ferr.Error()}
+		}
+	} else {
+		c.nodeFailSince = time.Time{}
 	}
+	cs.Node.Checked = true
 	cs.BlockSeconds = blockSeconds
 	cs.Hashrate, cs.HashrateErr = hs, hsErr
 	cs.SharesValid, cs.SharesStale = valid, stale
